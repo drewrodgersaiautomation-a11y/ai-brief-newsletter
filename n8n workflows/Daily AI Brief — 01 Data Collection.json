@@ -1,0 +1,802 @@
+{
+  "name": "Daily AI Brief — 01 Data Collection",
+  "nodes": [
+    {
+      "parameters": {
+        "content": {
+          "version": 1,
+          "config": {
+            "name": "Sticky Note a0cd06aa",
+            "parameters": {
+              "content": "## Daily AI Brief — Workflow 1: Data Collection\n\n**2 credentials needed:**\n1. Firecrawl API Key — Header Auth, header name: Authorization, value: Bearer YOUR_KEY\n2. YouTube API Key — Header Auth, header name: x-goog-api-key, value: YOUR_GOOGLE_KEY\n\n**Sources:** 8 daily Firecrawl sources + Greg Isenberg YouTube (conditional)\n\n**Portfolio note:** Multi-modal data collection — web scraping, review platforms, newsletters, developer communities, and YouTube transcripts.",
+              "color": 2
+            },
+            "position": [
+              0,
+              -224
+            ]
+          }
+        }
+      },
+      "id": "6e2b1e17-680e-43b2-b5a1-a7e92808c5f5",
+      "name": "Sticky Note 98c02a37",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -256,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "8b0fea5d-46f6-450a-b164-e79c8417b49a",
+      "name": "Daily 8AM Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://www.g2.com/categories/artificial-intelligence",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "b8550b6b-0452-45bf-a938-876888e0bba4",
+      "name": "Scrape G2 AI Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        0
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 8
+      },
+      "id": "359052e0-f8bf-4a8e-99a1-3a650ef270f6",
+      "name": "Merge Core Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        480,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://www.indiehackers.com/posts?order=newest",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "11e7b82a-60e9-4ac9-8b9e-2bf07ad729b6",
+      "name": "Scrape Indie Hackers",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        208
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://www.capterra.com/artificial-intelligence-software/",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "fb360013-5816-4594-806f-18bbc0680400",
+      "name": "Scrape Capterra AI Reviews",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        400
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://community.n8n.io/latest",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "4f4156b8-51ea-44e4-bb27-7843babe0981",
+      "name": "Scrape n8n Community",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        608
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://news.ycombinator.com/ask",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "fd1d03ee-0dfc-4997-b9b7-2ab0b672652c",
+      "name": "Scrape Hacker News Ask",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        800
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://www.producthunt.com/topics/artificial-intelligence",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "f6b678c4-905e-45f7-8a84-46adf39d6178",
+      "name": "Scrape Product Hunt AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        1008
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://tldr.tech/ai",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "85738f6b-7a45-42a6-a230-a0b38b591261",
+      "name": "Scrape TLDR AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        1200
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "https://www.therundown.ai",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "14e99f91-b2dd-4bdb-8090-bdab14653815",
+      "name": "Scrape The Rundown AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        1408
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "cb3bc2d1-b065-4aa5-b8ea-a4bf1cc125e8",
+      "name": "Merge All Into Pipeline",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        960,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "channelId",
+              "value": "UCmGSJVG3mCRat8sOaKrNKkA"
+            },
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "order",
+              "value": "date"
+            },
+            {
+              "name": "maxResults",
+              "value": "1"
+            },
+            {
+              "name": "type",
+              "value": "video"
+            },
+            {
+              "name": "publishedAfter",
+              "value": "={{ $now.minus({hours: 24}).toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "520988a2-f37e-4ac2-9a43-f7da8d907ce2",
+      "name": "Check Greg Isenberg New Video",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        1600
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "uAfHxqt7zXjPpmd1",
+          "name": "Youtube"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "1",
+              "leftValue": "={{ $json.pageInfo.totalResults }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "14faab01-7f27-43a5-a947-cb7e5fad337c",
+      "name": "New Video Posted?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "=https://www.youtube.com/watch?v={{ $(\"Check Greg Isenberg New Video\").item.json.items[0].id.videoId }}",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "ea0f4bb5-0269-4dbb-8f61-a9133f31e9eb",
+      "name": "Scrape Greg Video Transcript",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        720,
+        1504
+      ],
+      "executeOnce": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "uAfHxqt7zXjPpmd1",
+          "name": "Youtube"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all(); const results = []; for (const item of items) { const markdown = item.json && item.json.data && item.json.data.markdown || ''; if (!markdown || markdown.length < 100) continue; results.push({ source: 'youtube', source_name: 'Greg Isenberg YouTube — Latest Video', content: markdown.substring(0, 4000) }); } return results.length > 0 ? results.map(function(r) { return { json: r }; }) : [{ json: { source: 'youtube', source_name: 'Greg Isenberg YouTube', content: 'No transcript available.' } }];"
+      },
+      "id": "67d26206-ee2f-4d26-b568-fe16ed9973d4",
+      "name": "Format Greg Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        1504
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "4e6324e0-b919-479c-b48c-c63cc10a4f6d",
+      "name": "Merge Greg Branches",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        1600
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "source",
+              "value": "youtube",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "source_name",
+              "value": "Greg Isenberg YouTube",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "content",
+              "value": "No new video posted in the last 24 hours.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "12d35049-d0e1-41bc-9935-2435139df0c9",
+      "name": "No New Video Today",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        1712
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all(); const sourceNames = ['G2 AI Reviews','Indie Hackers','Capterra AI Reviews','n8n Community','Hacker News Ask HN','Product Hunt AI','TLDR AI Newsletter','The Rundown AI Newsletter']; const processed = []; for (let i = 0; i < items.length; i++) { const item = items[i]; if (item.json && item.json.source === 'youtube') { processed.push(item.json); continue; } const markdown = item.json && item.json.data && item.json.data.markdown || ''; if (!markdown || markdown.length < 100) continue; processed.push({ source: 'firecrawl', source_name: sourceNames[i] || 'Unknown Source', content: markdown.substring(0, 4000) }); } return processed.map(function(p) { return { json: p }; });"
+      },
+      "id": "308f3d8e-1565-49a7-8c22-518ef5f35947",
+      "name": "Process All Sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        704
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Collect all scraped sources from the pipeline\nconst items = $input.all();\n\n// 2. Define the Target Webhook for WF02\n// REMINDER: Use '/webhook-test/' if you are currently testing with the editor open.\n// Use '/webhook/' for your actual 8:00 AM production run.\nconst webhookUrl = 'https://rodgersai.app.n8n.cloud/webhook/daily-brief-analysis';\n\n// 3. Structure the payload into the \"sources\" object the next workflow expects\nconst payload = {\n  sources: items.map(item => item.json)\n};\n\ntry {\n  // 4. n8n Cloud requires 'this.helpers.httpRequest' inside the Code node\n  // This is a direct, secure bridge to the n8n HTTP engine.\n  const response = await this.helpers.httpRequest({\n    method: 'POST',\n    url: webhookUrl,\n    body: payload,\n    headers: {\n      'Content-Type': 'application/json'\n    }\n  });\n\n  // 5. Return success data for visibility in the execution logs\n  return [{ \n    json: { \n      status: 'delivered', \n      item_count: items.length,\n      response: response\n    } \n  }];\n\n} catch (error) {\n  // 6. THROW a real error. This forces the node to turn RED so you can\n  // see exactly what broke (e.g., 404, 502, or timeout).\n  throw new Error(`WF02 Handshake Error: ${error.message}`);\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1408,
+        704
+      ],
+      "id": "55a3611e-c55c-45ee-ba0c-cb45ae0092cc",
+      "name": "Send to analysis pipeline"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Daily 8AM Trigger": {
+      "main": [
+        [
+          {
+            "node": "Scrape G2 AI Reviews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape Indie Hackers",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape Capterra AI Reviews",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape n8n Community",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape Hacker News Ask",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape Product Hunt AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape TLDR AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape The Rundown AI",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check Greg Isenberg New Video",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape G2 AI Reviews": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Core Sources": {
+      "main": [
+        [
+          {
+            "node": "Merge All Into Pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Indie Hackers": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Scrape Capterra AI Reviews": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Scrape n8n Community": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Scrape Hacker News Ask": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Scrape Product Hunt AI": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 5
+          }
+        ]
+      ]
+    },
+    "Scrape TLDR AI": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 6
+          }
+        ]
+      ]
+    },
+    "Scrape The Rundown AI": {
+      "main": [
+        [
+          {
+            "node": "Merge Core Sources",
+            "type": "main",
+            "index": 7
+          }
+        ]
+      ]
+    },
+    "Merge All Into Pipeline": {
+      "main": [
+        [
+          {
+            "node": "Process All Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Greg Isenberg New Video": {
+      "main": [
+        [
+          {
+            "node": "New Video Posted?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "New Video Posted?": {
+      "main": [
+        [
+          {
+            "node": "Scrape Greg Video Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No New Video Today",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Greg Video Transcript": {
+      "main": [
+        [
+          {
+            "node": "Format Greg Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Greg Transcript": {
+      "main": [
+        [
+          {
+            "node": "Merge Greg Branches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Greg Branches": {
+      "main": [
+        [
+          {
+            "node": "Merge All Into Pipeline",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "No New Video Today": {
+      "main": [
+        [
+          {
+            "node": "Merge Greg Branches",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Process All Sources": {
+      "main": [
+        [
+          {
+            "node": "Send to analysis pipeline",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "bc9cd75a-b831-4f56-abfb-98f69818b4af",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "instanceId": "1eb0e0eccf44917884912b79f9c8402da6e34f418574c458e34a1c573d2607af"
+  },
+  "id": "7g8rDlgFCXdxCEEf",
+  "tags": []
+}

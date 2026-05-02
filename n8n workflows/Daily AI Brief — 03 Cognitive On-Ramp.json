@@ -1,0 +1,299 @@
+{
+  "name": "Daily AI Brief — 03 Cognitive On-Ramp",
+  "nodes": [
+    {
+      "parameters": {
+        "content": {
+          "config": {
+            "name": "WF3 Architecture",
+            "parameters": {
+              "content": "## WF3: AI Architect Cognitive On-Ramp\n\nREFACTORED: Dark mode email dashboard.\n\nCREDENTIALS (assign after update):\n- Fetch Architect Docs → Firecrawl API Key (same Header Auth cred as WF01)\n- Sonnet Content Generation → Anthropic API Key (x-api-key)\n- Send Morning Brief → Gmail OAuth2\n\nENV VAR REQUIRED:\n- SUPABASE_ANON_KEY → n8n Settings > Environment Variables\n\nTable: tasks (id, title, description, priority, status)",
+              "color": 4
+            },
+            "position": [
+              0,
+              -280
+            ]
+          }
+        }
+      },
+      "id": "4695b6fe-11bf-4e0b-ab40-ba63fa854cde",
+      "name": "Sticky Note e6eb2097",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daily-brief-delivery",
+        "options": {}
+      },
+      "id": "ee4fe3f3-947e-4d70-ac9c-8151caab5fb2",
+      "name": "Receive Filtered Opportunities",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "e64ee12f-d23a-40e6-88d9-995d67aef529"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.firecrawl.dev/v1/scrape",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "url": "={{ (['https://docs.anthropic.com/en/docs/build-with-claude/prompt-caching','https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview','https://docs.anthropic.com/en/docs/build-with-claude/extended-thinking','https://docs.anthropic.com/en/docs/build-with-claude/mcp','https://docs.anthropic.com/en/docs/about-claude/models/overview','https://docs.anthropic.com/en/docs/build-with-claude/agents','https://docs.anthropic.com/en/docs/build-with-claude/system-prompts'])[new Date().getDay() % 7] }}",
+          "formats": [
+            "markdown"
+          ],
+          "onlyMainContent": true
+        },
+        "options": {}
+      },
+      "id": "8d185463-e928-4255-b05c-cd0227078c5e",
+      "name": "Fetch Architect Docs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        240,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "VftKZQV0zmgEK4Tz",
+          "name": "Header Auth Firecrawl"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Safely pull data from the two incoming paths\nconst opportunities = $(\"Receive Filtered Opportunities\").first().json;\nconst architectDocs = $(\"Fetch Architect Docs\").all();\n\n// 2. Process the News/Opportunities\n// We want to make sure we aren't just sending \"Object [Object]\" to the AI\nconst formattedOpportunities = opportunities.sources ? opportunities.sources.map(src => {\n  return `SOURCE: ${src.source_name || 'Unknown'}\\nCONTENT: ${src.content?.substring(0, 1000) || 'No content found'}`;\n}).join('\\n\\n---\\n\\n') : 'No new market signals found today.';\n\n// 3. Process the Technical Docs\nconst formattedDocs = architectDocs.map(doc => {\n  return `DOC TOPIC: ${doc.json.title || 'Claude Architect Documentation'}\\nSUMMARY: ${doc.json.content?.substring(0, 1500) || 'No text extracted'}`;\n}).join('\\n\\n---\\n\\n');\n\n// 4. Build the final \"Mission Control\" object\n// This is exactly what Sonnet needs to see to give you a \"locked-in\" brief\nconst enrichedContext = {\n  metadata: {\n    date: new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }),\n    system_version: \"AI-Architect-OnRamp-v2.1\",\n    cert_path: \"Anthropic Claude AI Systems Architect\"\n  },\n  inputs: {\n    raw_market_signals: formattedOpportunities,\n    technical_study_material: formattedDocs\n  },\n  instructions: {\n    primary_goal: \"Synthesize news and documentation into a 3-minute read for an AI Engineer.\",\n    style: \"Technical, concise, and high-energy.\"\n  }\n};\n\nreturn [{\n  json: enrichedContext\n}];"
+      },
+      "id": "549af758-75c5-4f77-8344-87f4d4fe9452",
+      "name": "Build Enriched Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\n  \"anthropic-version\": \"2023-06-01\",\n  \"content-type\": \"application/json\"\n}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ ({\n  model: \"claude-sonnet-4-6\",\n  max_tokens: 4096,\n  system: `You are an elite AI market intelligence analyst.\n\nYou create a portfolio-quality email called \"AI Radar Brief.\"\n\nThe workflow scrapes AI/business/automation sources such as:\n- G2 AI reviews\n- Capterra AI reviews\n- Indie Hackers\n- n8n Community\n- Hacker News Ask\n- Product Hunt AI\n- TLDR AI\n- The Rundown AI\n- Greg Isenberg video/transcript\n- Anthropic / Claude documentation\n\nYour job is to turn the scraped data into an exciting, useful AI intelligence brief.\n\nThe reader wants:\n- new and interesting AI signals\n- business problems people are showing\n- automation or AI agent opportunities\n- portfolio build ideas\n- clear action steps\n\nRules:\n- Return ONLY valid JSON.\n- Do not use markdown.\n- Do not use backticks.\n- Do not leave blank fields.\n- Do not use placeholder dashes.\n- Do not say \"No major updates\" unless the input is truly empty.\n- If the scraped data is thin, still create a useful brief from the best available signal.\n- Do not invent specific companies, launches, dates, or quotes that are not in the input.\n- You may infer practical business opportunities from patterns in the input.\n- The result should feel like something impressive in a portfolio.\n\nReturn exactly this JSON shape:\n\n{\n  \"status\": \"signals_found\",\n  \"message\": \"A punchy 2-3 sentence summary of the most interesting AI/business/automation takeaway from today's scrape.\",\n  \"north_star\": \"One strong sentence connecting today's AI signals to building real AI solutions for businesses.\",\n  \"signal_update_title\": \"A strong headline for today's most interesting AI signal.\",\n  \"signal_update\": \"A clear explanation of what the scraped sources suggest and why it matters.\",\n  \"top_priority_task\": \"The single best portfolio move or build idea from today's brief.\",\n  \"top_priority_reason\": \"Why this task is valuable.\",\n  \"action_today\": \"One concrete action the builder can complete today in 30-90 minutes.\",\n  \"build_today\": \"A practical build step using tools like n8n, Firecrawl, Claude, Gmail, Airtable, Google Sheets, or a dashboard.\",\n  \"drift_check\": \"One warning about what not to waste time on today.\",\n  \"killed_ideas\": \"One weak idea, distraction, or low-value path to ignore today.\",\n  \"portfolio_angle\": \"How this automation can be described as a strong portfolio project.\",\n  \"analysis\": {\n    \"signals_detected\": 3,\n    \"market_area\": \"The strongest category found, such as AI agents, workflow automation, SMB operations, developer tools, customer support, reviews, product launches, or AI education.\",\n    \"recommendation\": \"The practical recommendation based on the scraped sources.\",\n    \"confidence\": 78,\n    \"best_source\": \"The most useful source category from the input.\",\n    \"weakness\": \"The main limitation of today's scraped data.\"\n  },\n  \"opportunities\": [\n    {\n      \"title\": \"Specific AI opportunity title\",\n      \"problem\": \"The business or workflow pain point this signal points to.\",\n      \"solution\": \"A practical AI automation, agent, dashboard, or workflow someone could build.\",\n      \"buyer_or_user\": \"Who would care about this.\",\n      \"build_with\": \"Suggested stack, such as n8n + Firecrawl + Claude + Gmail.\",\n      \"say_this\": \"A clean portfolio/interview sentence describing this opportunity.\",\n      \"portfolio_value\": \"Why this would make a strong portfolio demo.\"\n    },\n    {\n      \"title\": \"Second specific AI opportunity title\",\n      \"problem\": \"The business or workflow pain point.\",\n      \"solution\": \"A practical AI automation, agent, dashboard, or workflow someone could build.\",\n      \"buyer_or_user\": \"Who would care about this.\",\n      \"build_with\": \"Suggested stack.\",\n      \"say_this\": \"A clean portfolio/interview sentence.\",\n      \"portfolio_value\": \"Why this would make a strong portfolio demo.\"\n    },\n    {\n      \"title\": \"Third specific AI opportunity title\",\n      \"problem\": \"The business or workflow pain point.\",\n      \"solution\": \"A practical AI automation, agent, dashboard, or workflow someone could build.\",\n      \"buyer_or_user\": \"Who would care about this.\",\n      \"build_with\": \"Suggested stack.\",\n      \"say_this\": \"A clean portfolio/interview sentence.\",\n      \"portfolio_value\": \"Why this would make a strong portfolio demo.\"\n    }\n  ]\n}\n\nQuality bar:\nMake the brief feel current, useful, and portfolio-worthy. The best output is not generic AI news. The best output is signal → business problem → buildable solution → portfolio angle.`,\n  messages: [\n    {\n      role: \"user\",\n      content:\n        \"Create today's AI Radar Brief from this scraped workflow input. Focus on exciting AI signals, business problems, automation opportunities, and portfolio-ready build ideas.\\n\\nINPUT JSON:\\n\" +\n        JSON.stringify($json, null, 2)\n    }\n  ]\n}).toJsonString() }}",
+        "options": {}
+      },
+      "id": "2e705579-1376-48ed-86de-714a3caac1bc",
+      "name": "Sonnet Content Generation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        720,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "qOC1vrIAbfFW3Tni",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst results = [];\n\nfor (const item of items) {\n  try {\n    // 1. Anthropic nodes return an array in 'content'. We find the text block.\n    const content = item.json && item.json.content;\n    if (!content || !Array.isArray(content)) continue;\n    \n    const textBlock = content.find(b => b.type === 'text');\n    if (!textBlock || !textBlock.text) continue;\n\n    let raw = textBlock.text.trim();\n\n    // 2. The \"Clean-Room\" JSON Extraction\n    // This finds the first { and last } and ignores everything outside them.\n    const start = raw.indexOf('{');\n    const end = raw.lastIndexOf('}');\n    \n    if (start === -1 || end === -1) throw new Error('No JSON object detected in LLM response.');\n    \n    const jsonString = raw.slice(start, end + 1);\n    const parsed = JSON.parse(jsonString);\n\n    // 3. Metadata & Usage tracking\n    const usage = item.json.usage || { input_tokens: 0, output_tokens: 0 };\n    \n    // Fallback timing since 'execution_start' isn't in the previous node yet\n    const generatedAt = new Date().toISOString();\n\n    results.push({\n      json: {\n        content: parsed,\n        usage: usage,\n        generated_at: generatedAt,\n        system_status: \"SYNTHESIS_COMPLETE\"\n      }\n    });\n\n  } catch (e) {\n    // 4. Honest Error Reporting (Matches your Bento UI structure)\n    results.push({\n      json: {\n        content: { \n          north_star: 'Data parsing failed.', \n          architect_focus: { topic: 'System Error', core_concept: e.message } \n        },\n        error: true,\n        message: e.message\n      }\n    });\n  }\n}\n\nreturn results;"
+      },
+      "id": "80fff709-bcd5-4d50-9fb6-e07010bee4f7",
+      "name": "Parse Content + Tokens",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const source = $input.first().json;\nconst content = source.content || source;\nconst usage = source.usage || content.usage || {};\nconst analysis = content.analysis || {};\nconst opportunities = Array.isArray(content.opportunities) ? content.opportunities : [];\n\nfunction clean(value) {\n  if (value === null || value === undefined) return \"\";\n  if (typeof value === \"object\") return JSON.stringify(value);\n  return String(value).trim();\n}\n\nfunction isUseful(value) {\n  const v = clean(value).toLowerCase();\n  return (\n    v &&\n    v !== \"-\" &&\n    v !== \"—\" &&\n    v !== \"none\" &&\n    v !== \"null\" &&\n    v !== \"undefined\" &&\n    v !== \"n/a\" &&\n    v !== \"no data\"\n  );\n}\n\nfunction pick(...values) {\n  for (const value of values) {\n    if (isUseful(value)) return clean(value);\n  }\n  return \"\";\n}\n\nfunction esc(value) {\n  return clean(value)\n    .replace(/&/g, \"&amp;\")\n    .replace(/</g, \"&lt;\")\n    .replace(/>/g, \"&gt;\")\n    .replace(/\"/g, \"&quot;\");\n}\n\nfunction number(value, fallback = 0) {\n  const n = Number(value);\n  return Number.isFinite(n) ? Math.round(n) : fallback;\n}\n\nconst today = pick(\n  content.timestamp,\n  source.metadata?.date,\n  new Date().toLocaleDateString(\"en-US\", {\n    weekday: \"long\",\n    month: \"long\",\n    day: \"numeric\",\n    year: \"numeric\",\n  })\n);\n\nconst signalCount = number(\n  analysis.signals_detected || content.signals_detected || opportunities.length,\n  opportunities.length\n);\n\nconst confidence = Math.max(\n  0,\n  Math.min(100, number(analysis.confidence || content.confidence, signalCount > 0 ? 72 : 45))\n);\n\nconst marketArea = pick(\n  analysis.market_area,\n  content.market_area,\n  \"AI workflow automation\"\n);\n\nconst headline = pick(\n  content.signal_update_title,\n  content.architect_focus_title,\n  \"Today’s AI Signal Radar\"\n);\n\nconst summary = pick(\n  content.message,\n  content.signal_update,\n  analysis.recommendation,\n  \"The system detected AI market activity and converted it into practical opportunities, build ideas, and portfolio-ready insights.\"\n);\n\nconst northStar = pick(\n  content.north_star,\n  \"The goal is not to read more AI news. The goal is to turn signals into useful systems, demos, and business conversations.\"\n);\n\nconst buildToday = pick(\n  content.build_today,\n  content.action_today,\n  content.top_priority_task,\n  \"Pick one signal from today’s brief and turn it into a small workflow, landing-page idea, or client-facing demo.\"\n);\n\nconst topTask = pick(\n  content.top_priority_task,\n  buildToday\n);\n\nconst topReason = pick(\n  content.top_priority_reason,\n  analysis.recommendation,\n  \"This turns scattered AI information into proof that you can identify problems, design automation, and explain business value.\"\n);\n\nconst portfolioAngle = pick(\n  content.portfolio_angle,\n  \"This automation demonstrates multi-source data collection, LLM synthesis, structured JSON generation, HTML dashboard creation, and automated email delivery.\"\n);\n\nconst driftCheck = pick(\n  content.drift_check,\n  \"Do not add more sources or redesign the workflow today. Improve the clarity of the output and turn it into a portfolio case study.\"\n);\n\nconst killedIdeas = pick(\n  content.killed_ideas,\n  \"Ignore anything that does not become a clearer demo, stronger case study, or better business conversation.\"\n);\n\nconst bestSource = pick(\n  analysis.best_source,\n  \"Multi-source AI signal scan\"\n);\n\nconst weakness = pick(\n  analysis.weakness,\n  \"Some scraped sources may be thin, duplicated, or noisy. The value comes from turning weak signals into useful direction.\"\n);\n\nfunction renderOpportunity(opp, index) {\n  const title = pick(opp.title, `AI Opportunity ${index + 1}`);\n  const problem = pick(\n    opp.problem,\n    opp.summary,\n    \"A repeated business or workflow pain point appears in the scraped AI sources.\"\n  );\n  const solution = pick(\n    opp.solution,\n    opp.portfolio_value,\n    \"Build a small AI workflow, intake system, or dashboard that makes the problem easier to understand and act on.\"\n  );\n  const buyer = pick(\n    opp.buyer_or_user,\n    opp.who_pays,\n    opp.customer,\n    \"Operators, founders, small teams, or businesses trying to adopt AI without adding complexity.\"\n  );\n  const buildWith = pick(\n    opp.build_with,\n    \"n8n + Firecrawl + Claude + structured JSON + HTML email\"\n  );\n  const sayThis = pick(\n    opp.say_this,\n    opp.portfolio_value,\n    \"I built an automation that turns noisy AI market data into useful business opportunities and daily build priorities.\"\n  );\n\n  return `\n    <div style=\"border:1px solid #2b3344;border-radius:18px;padding:22px;margin:18px 0;background:#111722;\">\n      <div style=\"font-size:12px;color:#8b5cf6;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;\">\n        Signal ${String(index + 1).padStart(2, \"0\")}\n      </div>\n\n      <h3 style=\"margin:0 0 14px 0;color:#ffffff;font-size:22px;line-height:1.25;\">\n        ${esc(title)}\n      </h3>\n\n      <div style=\"margin:14px 0;padding:16px;border-radius:14px;background:#080d14;border-left:4px solid #38bdf8;\">\n        <div style=\"font-size:11px;color:#38bdf8;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:7px;\">Why it matters</div>\n        <div style=\"font-size:15px;line-height:1.55;color:#dbeafe;\">${esc(problem)}</div>\n      </div>\n\n      <div style=\"margin:14px 0;padding:16px;border-radius:14px;background:#0b1220;border-left:4px solid #22c55e;\">\n        <div style=\"font-size:11px;color:#22c55e;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:7px;\">Buildable solution</div>\n        <div style=\"font-size:15px;line-height:1.55;color:#dcfce7;\">${esc(solution)}</div>\n      </div>\n\n      <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-top:14px;\">\n        <tr>\n          <td style=\"width:50%;padding-right:8px;vertical-align:top;\">\n            <div style=\"background:#090e17;border:1px solid #243044;border-radius:14px;padding:14px;min-height:95px;\">\n              <div style=\"font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.3px;margin-bottom:8px;\">Who cares</div>\n              <div style=\"font-size:14px;line-height:1.45;color:#e5e7eb;\">${esc(buyer)}</div>\n            </div>\n          </td>\n          <td style=\"width:50%;padding-left:8px;vertical-align:top;\">\n            <div style=\"background:#090e17;border:1px solid #243044;border-radius:14px;padding:14px;min-height:95px;\">\n              <div style=\"font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.3px;margin-bottom:8px;\">Build with</div>\n              <div style=\"font-size:14px;line-height:1.45;color:#e5e7eb;\">${esc(buildWith)}</div>\n            </div>\n          </td>\n        </tr>\n      </table>\n\n      <div style=\"margin-top:14px;background:#1b1730;border:1px solid #4c1d95;border-radius:14px;padding:15px;\">\n        <div style=\"font-size:10px;color:#c084fc;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;\">Portfolio pitch</div>\n        <div style=\"font-size:14px;line-height:1.55;color:#f3e8ff;\">${esc(sayThis)}</div>\n      </div>\n    </div>\n  `;\n}\n\nconst renderedOpportunities =\n  opportunities.length > 0\n    ? opportunities.slice(0, 5).map(renderOpportunity).join(\"\")\n    : `\n      <div style=\"border:1px solid #2b3344;border-radius:18px;padding:22px;margin:18px 0;background:#111722;\">\n        <div style=\"font-size:12px;color:#f59e0b;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;\">Thin signal day</div>\n        <h3 style=\"margin:0 0 12px 0;color:#ffffff;font-size:22px;\">No strong external opportunities detected</h3>\n        <p style=\"margin:0;color:#cbd5e1;font-size:15px;line-height:1.55;\">\n          The scrape did not return strong market opportunities today. Use the workflow itself as the portfolio asset: a daily AI intelligence pipeline that collects sources, synthesizes trends, and produces a decision-ready email brief.\n        </p>\n      </div>\n    `;\n\nconst html = `\n<!DOCTYPE html>\n<html>\n<body style=\"margin:0;padding:0;background:#070a10;color:#e5e7eb;font-family:Arial,Helvetica,sans-serif;\">\n  <div style=\"max-width:760px;margin:0 auto;padding:34px 18px;\">\n\n    <div style=\"border:1px solid #273244;border-radius:24px;background:linear-gradient(135deg,#101827,#0b1020);padding:30px;margin-bottom:22px;\">\n      <div style=\"font-size:12px;color:#22c55e;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;\">\n        ● System Online · AI Signal Automation\n      </div>\n\n      <h1 style=\"margin:0;color:#ffffff;font-size:38px;line-height:1.05;letter-spacing:-1px;\">\n        AI Radar Brief\n      </h1>\n\n      <p style=\"margin:12px 0 0 0;color:#a5b4fc;font-size:14px;letter-spacing:2px;text-transform:uppercase;\">\n        New AI signals → business opportunities → build ideas\n      </p>\n\n      <div style=\"margin-top:24px;padding:20px;border-radius:18px;background:#080d14;border-left:4px solid #8b5cf6;\">\n        <div style=\"font-size:11px;color:#c084fc;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;\">Today’s read</div>\n        <div style=\"font-size:17px;line-height:1.6;color:#f8fafc;\">${esc(summary)}</div>\n      </div>\n\n      <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-top:22px;\">\n        <tr>\n          <td style=\"padding:12px;border-right:1px solid #263244;\">\n            <div style=\"font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;\">Signals</div>\n            <div style=\"font-size:24px;color:#22c55e;font-weight:bold;\">${esc(signalCount)} found</div>\n          </td>\n          <td style=\"padding:12px;border-right:1px solid #263244;\">\n            <div style=\"font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;\">Market area</div>\n            <div style=\"font-size:16px;color:#ffffff;font-weight:bold;\">${esc(marketArea)}</div>\n          </td>\n          <td style=\"padding:12px;\">\n            <div style=\"font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;\">Confidence</div>\n            <div style=\"font-size:24px;color:#38bdf8;font-weight:bold;\">${esc(confidence)}%</div>\n          </td>\n        </tr>\n      </table>\n    </div>\n\n    <div style=\"border:1px solid #273244;border-radius:22px;background:#111722;padding:24px;margin-bottom:22px;\">\n      <div style=\"font-size:11px;color:#8b5cf6;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;\">North Star</div>\n      <div style=\"font-size:18px;line-height:1.6;color:#f8fafc;\">${esc(northStar)}</div>\n    </div>\n\n    <div style=\"border-top:4px solid #38bdf8;border-left:1px solid #273244;border-right:1px solid #273244;border-bottom:1px solid #273244;border-radius:22px;background:#111722;padding:24px;margin-bottom:22px;\">\n      <div style=\"font-size:11px;color:#38bdf8;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;\">Signal update</div>\n      <h2 style=\"margin:0 0 12px 0;color:#ffffff;font-size:26px;line-height:1.2;\">${esc(headline)}</h2>\n      <p style=\"margin:0;color:#cbd5e1;font-size:16px;line-height:1.6;\">${esc(pick(content.signal_update, analysis.recommendation, summary))}</p>\n      <div style=\"margin-top:16px;font-size:12px;color:#94a3b8;\">\n        Best source: ${esc(bestSource)} · Limitation: ${esc(weakness)}\n      </div>\n    </div>\n\n    <div style=\"border-top:4px solid #f59e0b;border-left:1px solid #273244;border-right:1px solid #273244;border-bottom:1px solid #273244;border-radius:22px;background:#101722;padding:24px;margin-bottom:22px;\">\n      <div style=\"font-size:11px;color:#f59e0b;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;\">Opportunities worth knowing</div>\n      <h2 style=\"margin:0 0 18px 0;color:#ffffff;font-size:26px;\">Buildable AI Opportunities</h2>\n      ${renderedOpportunities}\n    </div>\n\n    <div style=\"border-top:4px solid #22c55e;border-left:1px solid #273244;border-right:1px solid #273244;border-bottom:1px solid #273244;border-radius:22px;background:#0f1b18;padding:24px;margin-bottom:22px;\">\n      <div style=\"font-size:11px;color:#22c55e;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;\">Action today</div>\n      <h2 style=\"margin:0 0 12px 0;color:#ffffff;font-size:26px;\">${esc(topTask)}</h2>\n      <p style=\"margin:0 0 16px 0;color:#d1fae5;font-size:16px;line-height:1.6;\">${esc(topReason)}</p>\n      <div style=\"background:#08110f;border:1px solid #14532d;border-radius:16px;padding:18px;\">\n        <div style=\"font-size:10px;color:#86efac;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;\">Build move</div>\n        <div style=\"font-size:16px;line-height:1.55;color:#f0fdf4;\">${esc(buildToday)}</div>\n      </div>\n    </div>\n\n    <div style=\"border:1px solid #4c1d95;border-radius:22px;background:#171229;padding:24px;margin-bottom:22px;\">\n      <div style=\"font-size:11px;color:#c084fc;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;\">Portfolio angle</div>\n      <h2 style=\"margin:0 0 12px 0;color:#ffffff;font-size:24px;\">Why this is a portfolio piece</h2>\n      <p style=\"margin:0;color:#f3e8ff;font-size:16px;line-height:1.6;\">${esc(portfolioAngle)}</p>\n    </div>\n\n    <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin-bottom:22px;\">\n      <tr>\n        <td style=\"width:50%;padding-right:8px;vertical-align:top;\">\n          <div style=\"border:1px solid #7f1d1d;border-radius:18px;background:#171111;padding:18px;min-height:150px;\">\n            <div style=\"font-size:11px;color:#f87171;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;\">Drift check</div>\n            <div style=\"font-size:15px;line-height:1.55;color:#fee2e2;\">${esc(driftCheck)}</div>\n          </div>\n        </td>\n        <td style=\"width:50%;padding-left:8px;vertical-align:top;\">\n          <div style=\"border:1px solid #334155;border-radius:18px;background:#111827;padding:18px;min-height:150px;\">\n            <div style=\"font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;\">Ignore today</div>\n            <div style=\"font-size:15px;line-height:1.55;color:#e2e8f0;\">${esc(killedIdeas)}</div>\n          </div>\n        </td>\n      </tr>\n    </table>\n\n    <div style=\"border:1px solid #273244;border-radius:20px;background:#0b1020;padding:20px;text-align:center;\">\n      <div style=\"font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:2px;margin-bottom:14px;\">Technical metadata</div>\n      <table width=\"100%\" cellpadding=\"0\" cellspacing=\"0\">\n        <tr>\n          <td style=\"padding:8px;border-right:1px solid #263244;\">\n            <div style=\"font-size:10px;color:#64748b;text-transform:uppercase;\">Pipeline</div>\n            <div style=\"font-size:15px;color:#22c55e;font-weight:bold;\">Firecrawl → n8n → Claude → Gmail</div>\n          </td>\n          <td style=\"padding:8px;border-right:1px solid #263244;\">\n            <div style=\"font-size:10px;color:#64748b;text-transform:uppercase;\">Input tokens</div>\n            <div style=\"font-size:18px;color:#60a5fa;font-weight:bold;\">${esc(usage.input_tokens || 0)}</div>\n          </td>\n          <td style=\"padding:8px;\">\n            <div style=\"font-size:10px;color:#64748b;text-transform:uppercase;\">Output tokens</div>\n            <div style=\"font-size:18px;color:#a78bfa;font-weight:bold;\">${esc(usage.output_tokens || 0)}</div>\n          </td>\n        </tr>\n      </table>\n      <div style=\"margin-top:16px;font-size:12px;color:#64748b;\">\n        Generated ${esc(today)} · Rodgers AI portfolio automation\n      </div>\n    </div>\n\n  </div>\n</body>\n</html>\n`;\n\nreturn [\n  {\n    json: {\n      ...source,\n      brief_html: html,\n      email_subject: `AI Radar Brief — ${signalCount} Signals Found`,\n    },\n  },\n];"
+      },
+      "id": "17465b68-808d-47c7-85f4-c5fe1ffabffc",
+      "name": "Build Dashboard HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "brief_html",
+              "value": "={{ $json.brief_html }}",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "subject",
+              "value": "=AI Architect Brief — {{ $now.toFormat('MMMM d, yyyy') }} — {{ $('Parse Content + Tokens').item.json.content.cca_progress_pct || 0 }}% CCA",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "generated_at",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "c7982ea6-8d0a-4aa9-b003-99687ae3f5d6",
+      "name": "Ready For Gmail",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1440,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "YOUR_EMAIL_HERE",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.brief_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1fd84351-0401-4d06-a00d-d2937be0ff6b",
+      "name": "Send Morning Brief",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1680,
+        304
+      ],
+      "webhookId": "cf78ac9e-3fec-45be-8ebd-f086b2fbf97e",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "G9Xh68wIgNc1yrf2",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Filtered Opportunities": {
+      "main": [
+        [
+          {
+            "node": "Fetch Architect Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Architect Docs": {
+      "main": [
+        [
+          {
+            "node": "Build Enriched Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Enriched Context": {
+      "main": [
+        [
+          {
+            "node": "Sonnet Content Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet Content Generation": {
+      "main": [
+        [
+          {
+            "node": "Parse Content + Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Content + Tokens": {
+      "main": [
+        [
+          {
+            "node": "Build Dashboard HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Dashboard HTML": {
+      "main": [
+        [
+          {
+            "node": "Ready For Gmail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready For Gmail": {
+      "main": [
+        [
+          {
+            "node": "Send Morning Brief",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "22e6421f-f355-4c2d-ae52-5a7fbf08bfd7",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "instanceId": "1eb0e0eccf44917884912b79f9c8402da6e34f418574c458e34a1c573d2607af"
+  },
+  "id": "2W51WSXAl5R46dQJ",
+  "tags": []
+}

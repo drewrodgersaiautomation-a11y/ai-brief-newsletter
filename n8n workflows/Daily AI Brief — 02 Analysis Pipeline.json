@@ -1,0 +1,287 @@
+{
+  "name": "Daily AI Brief — 02 Analysis Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "content": {
+          "version": 1,
+          "config": {
+            "name": "Sticky Note 4fb215a9",
+            "parameters": {
+              "content": "## Daily AI Brief — Workflow 2: Analysis Pipeline\n\nCredentials: Anthropic API Key — Header Auth, header name: x-api-key\n\nReceives all sources in one call from WF01. Expands, runs Haiku per source, aggregates signals, filters with Sonnet, sends to WF03.",
+              "color": 3
+            },
+            "position": [
+              0,
+              -176
+            ]
+          }
+        }
+      },
+      "id": "35887b20-b050-45f1-9e9c-33592dcfe2b7",
+      "name": "Sticky Note 940b3ea0",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        144,
+        496
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "daily-brief-analysis",
+        "options": {}
+      },
+      "id": "dd017764-3f2a-4e75-b8af-8a5aff530a42",
+      "name": "Receive Raw Data",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        304
+      ],
+      "webhookId": "971859e0-00e7-4a5e-a017-26bfd009ffe3"
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst sources = $json.sources || [$json];\nreturn sources.map(function(s) { return { json: s }; });\n"
+      },
+      "id": "18ed3e2c-25ff-4f67-bf8d-6dd2ba8bcebe",
+      "name": "Expand Sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "anthropic-dangerous-direct-browser-access",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "model": "claude-haiku-4-5-20251001",
+          "max_tokens": 2000,
+          "system": "You are an AI market analyst. Extract business opportunity signals from web content. You MUST respond with valid JSON only. No prose. No explanations. No preamble. If content is empty or useless, return {\"signals\":[]}. Never return anything except valid JSON.\n\nOUTPUT FORMAT ONLY:\n{\"signals\":[{\"type\":\"gap|complaint|wish|new_capability|underserved_buyer|skill_signal\",\"summary\":\"one sentence\",\"who_is_affected\":\"specific role\",\"why_it_matters\":\"why painful\",\"window\":\"open|closing|closed\",\"window_reason\":\"why\",\"raw_quote\":\"verbatim\",\"source_context\":\"source name\"}]}",
+          "messages": [
+            {
+              "role": "user",
+              "content": "=SOURCE: {{ $json.source_name || $json.source || \"unknown\" }}\n\nCONTENT:\n{{ ($json.content || \"no content\").substring(0, 3000) }}\n\nRespond with JSON only."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "34dcbb80-0cf3-4203-a05d-e77be712885b",
+      "name": "Haiku Signal Extraction",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        480,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "qOC1vrIAbfFW3Tni",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\nconst allSignals = [];\nfor (const item of items) {\n  try {\n    const content = item.json && item.json.content;\n    if (!content || !Array.isArray(content)) continue;\n    const textBlock = content.find(function(b) { return b.type === 'text'; });\n    if (!textBlock || !textBlock.text) continue;\n    let raw = textBlock.text.trim();\n    const start = raw.indexOf('{');\n    const end = raw.lastIndexOf('}');\n    if (start === -1 || end === -1) continue;\n    raw = raw.slice(start, end + 1);\n    const parsed = JSON.parse(raw);\n    if (parsed.signals && Array.isArray(parsed.signals)) {\n      allSignals.push.apply(allSignals, parsed.signals);\n    }\n  } catch(e) {\n    console.log('Parse error: ' + e.message);\n  }\n}\nreturn [{ json: { signals: allSignals, signal_count: allSignals.length } }];\n"
+      },
+      "id": "8243706b-266f-4b8a-9f76-573a1e3f3b94",
+      "name": "Parse Signal JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "anthropic-version",
+              "value": "2023-06-01"
+            },
+            {
+              "name": "content-type",
+              "value": "application/json"
+            },
+            {
+              "name": "anthropic-dangerous-direct-browser-access",
+              "value": "true"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": {
+          "model": "claude-sonnet-4-6",
+          "max_tokens": 4000,
+          "system": "You are a business opportunity filter. You MUST respond with valid JSON only. No prose. No preamble. No explanations. Even if signals are weak or empty, return the JSON structure. Never write conversational text.\n\nEvaluate opportunities for this person: hospitality worker at country club, ADHD/learning disability, n8n/API skills, $250K remote income goal, warm network of business owners, no audience, under $5K budget, done-for-you services model.\n\nSIX FILTERS — all must pass or kill it:\n1. Explainable in one sentence to non-technical owner\n2. Executable without full-time team\n3. Window open 12+ months\n4. Builds defensible skill/reputation\n5. First client in 60 days via warm outreach\n6. Margin 50%+ after contractor costs\n\nRESPOND WITH THIS JSON STRUCTURE ONLY:\n{\"opportunities\":[{\"title\":\"\",\"analogy\":\"\",\"gap_description\":\"\",\"who_pays\":\"\",\"first_outreach_line\":\"\",\"how_to_deliver\":\"\",\"price_point\":\"\",\"margin_after_costs\":\"\",\"time_to_first_client\":\"\",\"why_now\":\"\",\"window_status\":\"\",\"skill_built\":\"\",\"saturation_check\":\"\",\"filter_results\":{\"one_sentence_explainable\":true,\"executable_without_team\":true,\"window_open\":true,\"builds_defensible_skill\":true,\"first_client_60_days\":true,\"margin_survives_contractor\":true},\"passed_filter\":true,\"confidence\":\"high\",\"confidence_reason\":\"\"}],\"killed_ideas\":[{\"title\":\"\",\"reason_killed\":\"\"}]}",
+          "messages": [
+            {
+              "role": "user",
+              "content": "=Evaluate these signals. Respond with JSON only:\n\n{{ JSON.stringify($json.signals) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1ef551b-a0ec-4fbb-bd53-b365dd23b1f4",
+      "name": "Sonnet Opportunity Filter",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        960,
+        304
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "qOC1vrIAbfFW3Tni",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "\nconst items = $input.all();\nfor (const item of items) {\n  try {\n    const content = item.json && item.json.content;\n    if (!content || !Array.isArray(content)) continue;\n    const textBlock = content.find(function(b) { return b.type === 'text'; });\n    if (!textBlock || !textBlock.text) continue;\n    let raw = textBlock.text.trim();\n    const start = raw.indexOf('{');\n    const end = raw.lastIndexOf('}');\n    if (start === -1 || end === -1) {\n      return [{ json: { opportunities: [], killed_ideas: [], parse_error: 'No JSON found' } }];\n    }\n    raw = raw.slice(start, end + 1);\n    const parsed = JSON.parse(raw);\n    return [{ json: parsed }];\n  } catch(e) {\n    return [{ json: { opportunities: [], killed_ideas: [], parse_error: e.message } }];\n  }\n}\nreturn [{ json: { opportunities: [], killed_ideas: [] } }];\n"
+      },
+      "id": "c4bc68d5-8ef1-4b12-a2db-7c5c234d7cf0",
+      "name": "Parse Filter JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        304
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst webhookUrl = 'https://rodgersai.app.n8n.cloud/webhook/daily-brief-delivery';\n\nconst results = [];\n\nfor (const item of items) {\n  try {\n    // Using the specific n8n Cloud helper instead of 'fetch'\n    const response = await this.helpers.httpRequest({\n      method: 'POST',\n      url: webhookUrl,\n      body: item.json,\n      headers: { 'Content-Type': 'application/json' }\n    });\n\n    results.push({\n      json: {\n        status: 'delivered_to_wf03',\n        response: response\n      }\n    });\n\n  } catch (error) {\n    // THROWING the error ensures the node turns RED so you can see the failure\n    throw new Error(`WF03 Delivery Failed: ${error.message}`);\n  }\n}\n\nreturn results;"
+      },
+      "id": "409e0846-9c96-478e-b837-4f5675278abc",
+      "name": "Send to Brief Generation",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        304
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Receive Raw Data": {
+      "main": [
+        [
+          {
+            "node": "Expand Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expand Sources": {
+      "main": [
+        [
+          {
+            "node": "Haiku Signal Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Haiku Signal Extraction": {
+      "main": [
+        [
+          {
+            "node": "Parse Signal JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Signal JSON": {
+      "main": [
+        [
+          {
+            "node": "Sonnet Opportunity Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sonnet Opportunity Filter": {
+      "main": [
+        [
+          {
+            "node": "Parse Filter JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Filter JSON": {
+      "main": [
+        [
+          {
+            "node": "Send to Brief Generation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "8ddb218b-8154-4914-9de7-16bcbb787959",
+  "meta": {
+    "aiBuilderAssisted": true,
+    "instanceId": "1eb0e0eccf44917884912b79f9c8402da6e34f418574c458e34a1c573d2607af"
+  },
+  "id": "xfiSPa3fiHd1Q5lG",
+  "tags": []
+}

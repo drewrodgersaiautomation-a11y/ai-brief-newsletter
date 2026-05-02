@@ -1,0 +1,352 @@
+const source = $input.first().json;
+const content = source.content || source;
+const usage = source.usage || content.usage || {};
+const analysis = content.analysis || {};
+const opportunities = Array.isArray(content.opportunities) ? content.opportunities : [];
+
+function clean(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value).trim();
+}
+
+function isUseful(value) {
+  const v = clean(value).toLowerCase();
+  return (
+    v &&
+    v !== "-" &&
+    v !== "—" &&
+    v !== "none" &&
+    v !== "null" &&
+    v !== "undefined" &&
+    v !== "n/a" &&
+    v !== "no data"
+  );
+}
+
+function pick(...values) {
+  for (const value of values) {
+    if (isUseful(value)) return clean(value);
+  }
+  return "";
+}
+
+function esc(value) {
+  return clean(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function number(value, fallback = 0) {
+  const n = Number(value);
+  return Number.isFinite(n) ? Math.round(n) : fallback;
+}
+
+const today = pick(
+  content.timestamp,
+  source.metadata?.date,
+  new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  })
+);
+
+const signalCount = number(
+  analysis.signals_detected || content.signals_detected || opportunities.length,
+  opportunities.length
+);
+
+const confidence = Math.max(
+  0,
+  Math.min(100, number(analysis.confidence || content.confidence, signalCount > 0 ? 72 : 45))
+);
+
+const marketArea = pick(
+  analysis.market_area,
+  content.market_area,
+  "AI workflow automation"
+);
+
+const headline = pick(
+  content.signal_update_title,
+  content.architect_focus_title,
+  "Today’s AI Signal Radar"
+);
+
+const summary = pick(
+  content.message,
+  content.signal_update,
+  analysis.recommendation,
+  "The system detected AI market activity and converted it into practical opportunities, build ideas, and portfolio-ready insights."
+);
+
+const northStar = pick(
+  content.north_star,
+  "The goal is not to read more AI news. The goal is to turn signals into useful systems, demos, and business conversations."
+);
+
+const buildToday = pick(
+  content.build_today,
+  content.action_today,
+  content.top_priority_task,
+  "Pick one signal from today’s brief and turn it into a small workflow, landing-page idea, or client-facing demo."
+);
+
+const topTask = pick(
+  content.top_priority_task,
+  buildToday
+);
+
+const topReason = pick(
+  content.top_priority_reason,
+  analysis.recommendation,
+  "This turns scattered AI information into proof that you can identify problems, design automation, and explain business value."
+);
+
+const portfolioAngle = pick(
+  content.portfolio_angle,
+  "This automation demonstrates multi-source data collection, LLM synthesis, structured JSON generation, HTML dashboard creation, and automated email delivery."
+);
+
+const driftCheck = pick(
+  content.drift_check,
+  "Do not add more sources or redesign the workflow today. Improve the clarity of the output and turn it into a portfolio case study."
+);
+
+const killedIdeas = pick(
+  content.killed_ideas,
+  "Ignore anything that does not become a clearer demo, stronger case study, or better business conversation."
+);
+
+const bestSource = pick(
+  analysis.best_source,
+  "Multi-source AI signal scan"
+);
+
+const weakness = pick(
+  analysis.weakness,
+  "Some scraped sources may be thin, duplicated, or noisy. The value comes from turning weak signals into useful direction."
+);
+
+function renderOpportunity(opp, index) {
+  const title = pick(opp.title, `AI Opportunity ${index + 1}`);
+  const problem = pick(
+    opp.problem,
+    opp.summary,
+    "A repeated business or workflow pain point appears in the scraped AI sources."
+  );
+  const solution = pick(
+    opp.solution,
+    opp.portfolio_value,
+    "Build a small AI workflow, intake system, or dashboard that makes the problem easier to understand and act on."
+  );
+  const buyer = pick(
+    opp.buyer_or_user,
+    opp.who_pays,
+    opp.customer,
+    "Operators, founders, small teams, or businesses trying to adopt AI without adding complexity."
+  );
+  const buildWith = pick(
+    opp.build_with,
+    "n8n + Firecrawl + Claude + structured JSON + HTML email"
+  );
+  const sayThis = pick(
+    opp.say_this,
+    opp.portfolio_value,
+    "I built an automation that turns noisy AI market data into useful business opportunities and daily build priorities."
+  );
+
+  return `
+    <div style="border:1px solid #2b3344;border-radius:18px;padding:22px;margin:18px 0;background:#111722;">
+      <div style="font-size:12px;color:#8b5cf6;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">
+        Signal ${String(index + 1).padStart(2, "0")}
+      </div>
+
+      <h3 style="margin:0 0 14px 0;color:#ffffff;font-size:22px;line-height:1.25;">
+        ${esc(title)}
+      </h3>
+
+      <div style="margin:14px 0;padding:16px;border-radius:14px;background:#080d14;border-left:4px solid #38bdf8;">
+        <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:7px;">Why it matters</div>
+        <div style="font-size:15px;line-height:1.55;color:#dbeafe;">${esc(problem)}</div>
+      </div>
+
+      <div style="margin:14px 0;padding:16px;border-radius:14px;background:#0b1220;border-left:4px solid #22c55e;">
+        <div style="font-size:11px;color:#22c55e;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:7px;">Buildable solution</div>
+        <div style="font-size:15px;line-height:1.55;color:#dcfce7;">${esc(solution)}</div>
+      </div>
+
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:14px;">
+        <tr>
+          <td style="width:50%;padding-right:8px;vertical-align:top;">
+            <div style="background:#090e17;border:1px solid #243044;border-radius:14px;padding:14px;min-height:95px;">
+              <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.3px;margin-bottom:8px;">Who cares</div>
+              <div style="font-size:14px;line-height:1.45;color:#e5e7eb;">${esc(buyer)}</div>
+            </div>
+          </td>
+          <td style="width:50%;padding-left:8px;vertical-align:top;">
+            <div style="background:#090e17;border:1px solid #243044;border-radius:14px;padding:14px;min-height:95px;">
+              <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.3px;margin-bottom:8px;">Build with</div>
+              <div style="font-size:14px;line-height:1.45;color:#e5e7eb;">${esc(buildWith)}</div>
+            </div>
+          </td>
+        </tr>
+      </table>
+
+      <div style="margin-top:14px;background:#1b1730;border:1px solid #4c1d95;border-radius:14px;padding:15px;">
+        <div style="font-size:10px;color:#c084fc;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;">Portfolio pitch</div>
+        <div style="font-size:14px;line-height:1.55;color:#f3e8ff;">${esc(sayThis)}</div>
+      </div>
+    </div>
+  `;
+}
+
+const renderedOpportunities =
+  opportunities.length > 0
+    ? opportunities.slice(0, 5).map(renderOpportunity).join("")
+    : `
+      <div style="border:1px solid #2b3344;border-radius:18px;padding:22px;margin:18px 0;background:#111722;">
+        <div style="font-size:12px;color:#f59e0b;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;">Thin signal day</div>
+        <h3 style="margin:0 0 12px 0;color:#ffffff;font-size:22px;">No strong external opportunities detected</h3>
+        <p style="margin:0;color:#cbd5e1;font-size:15px;line-height:1.55;">
+          The scrape did not return strong market opportunities today. Use the workflow itself as the portfolio asset: a daily AI intelligence pipeline that collects sources, synthesizes trends, and produces a decision-ready email brief.
+        </p>
+      </div>
+    `;
+
+const html = `
+<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#070a10;color:#e5e7eb;font-family:Arial,Helvetica,sans-serif;">
+  <div style="max-width:760px;margin:0 auto;padding:34px 18px;">
+
+    <div style="border:1px solid #273244;border-radius:24px;background:linear-gradient(135deg,#101827,#0b1020);padding:30px;margin-bottom:22px;">
+      <div style="font-size:12px;color:#22c55e;letter-spacing:2px;text-transform:uppercase;margin-bottom:14px;">
+        ● System Online · AI Signal Automation
+      </div>
+
+      <h1 style="margin:0;color:#ffffff;font-size:38px;line-height:1.05;letter-spacing:-1px;">
+        AI Radar Brief
+      </h1>
+
+      <p style="margin:12px 0 0 0;color:#a5b4fc;font-size:14px;letter-spacing:2px;text-transform:uppercase;">
+        New AI signals → business opportunities → build ideas
+      </p>
+
+      <div style="margin-top:24px;padding:20px;border-radius:18px;background:#080d14;border-left:4px solid #8b5cf6;">
+        <div style="font-size:11px;color:#c084fc;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;">Today’s read</div>
+        <div style="font-size:17px;line-height:1.6;color:#f8fafc;">${esc(summary)}</div>
+      </div>
+
+      <table width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;">
+        <tr>
+          <td style="padding:12px;border-right:1px solid #263244;">
+            <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;">Signals</div>
+            <div style="font-size:24px;color:#22c55e;font-weight:bold;">${esc(signalCount)} found</div>
+          </td>
+          <td style="padding:12px;border-right:1px solid #263244;">
+            <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;">Market area</div>
+            <div style="font-size:16px;color:#ffffff;font-weight:bold;">${esc(marketArea)}</div>
+          </td>
+          <td style="padding:12px;">
+            <div style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.5px;">Confidence</div>
+            <div style="font-size:24px;color:#38bdf8;font-weight:bold;">${esc(confidence)}%</div>
+          </td>
+        </tr>
+      </table>
+    </div>
+
+    <div style="border:1px solid #273244;border-radius:22px;background:#111722;padding:24px;margin-bottom:22px;">
+      <div style="font-size:11px;color:#8b5cf6;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;">North Star</div>
+      <div style="font-size:18px;line-height:1.6;color:#f8fafc;">${esc(northStar)}</div>
+    </div>
+
+    <div style="border-top:4px solid #38bdf8;border-left:1px solid #273244;border-right:1px solid #273244;border-bottom:1px solid #273244;border-radius:22px;background:#111722;padding:24px;margin-bottom:22px;">
+      <div style="font-size:11px;color:#38bdf8;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;">Signal update</div>
+      <h2 style="margin:0 0 12px 0;color:#ffffff;font-size:26px;line-height:1.2;">${esc(headline)}</h2>
+      <p style="margin:0;color:#cbd5e1;font-size:16px;line-height:1.6;">${esc(pick(content.signal_update, analysis.recommendation, summary))}</p>
+      <div style="margin-top:16px;font-size:12px;color:#94a3b8;">
+        Best source: ${esc(bestSource)} · Limitation: ${esc(weakness)}
+      </div>
+    </div>
+
+    <div style="border-top:4px solid #f59e0b;border-left:1px solid #273244;border-right:1px solid #273244;border-bottom:1px solid #273244;border-radius:22px;background:#101722;padding:24px;margin-bottom:22px;">
+      <div style="font-size:11px;color:#f59e0b;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;">Opportunities worth knowing</div>
+      <h2 style="margin:0 0 18px 0;color:#ffffff;font-size:26px;">Buildable AI Opportunities</h2>
+      ${renderedOpportunities}
+    </div>
+
+    <div style="border-top:4px solid #22c55e;border-left:1px solid #273244;border-right:1px solid #273244;border-bottom:1px solid #273244;border-radius:22px;background:#0f1b18;padding:24px;margin-bottom:22px;">
+      <div style="font-size:11px;color:#22c55e;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;">Action today</div>
+      <h2 style="margin:0 0 12px 0;color:#ffffff;font-size:26px;">${esc(topTask)}</h2>
+      <p style="margin:0 0 16px 0;color:#d1fae5;font-size:16px;line-height:1.6;">${esc(topReason)}</p>
+      <div style="background:#08110f;border:1px solid #14532d;border-radius:16px;padding:18px;">
+        <div style="font-size:10px;color:#86efac;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px;">Build move</div>
+        <div style="font-size:16px;line-height:1.55;color:#f0fdf4;">${esc(buildToday)}</div>
+      </div>
+    </div>
+
+    <div style="border:1px solid #4c1d95;border-radius:22px;background:#171229;padding:24px;margin-bottom:22px;">
+      <div style="font-size:11px;color:#c084fc;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;">Portfolio angle</div>
+      <h2 style="margin:0 0 12px 0;color:#ffffff;font-size:24px;">Why this is a portfolio piece</h2>
+      <p style="margin:0;color:#f3e8ff;font-size:16px;line-height:1.6;">${esc(portfolioAngle)}</p>
+    </div>
+
+    <table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:22px;">
+      <tr>
+        <td style="width:50%;padding-right:8px;vertical-align:top;">
+          <div style="border:1px solid #7f1d1d;border-radius:18px;background:#171111;padding:18px;min-height:150px;">
+            <div style="font-size:11px;color:#f87171;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;">Drift check</div>
+            <div style="font-size:15px;line-height:1.55;color:#fee2e2;">${esc(driftCheck)}</div>
+          </div>
+        </td>
+        <td style="width:50%;padding-left:8px;vertical-align:top;">
+          <div style="border:1px solid #334155;border-radius:18px;background:#111827;padding:18px;min-height:150px;">
+            <div style="font-size:11px;color:#94a3b8;text-transform:uppercase;letter-spacing:1.8px;margin-bottom:8px;">Ignore today</div>
+            <div style="font-size:15px;line-height:1.55;color:#e2e8f0;">${esc(killedIdeas)}</div>
+          </div>
+        </td>
+      </tr>
+    </table>
+
+    <div style="border:1px solid #273244;border-radius:20px;background:#0b1020;padding:20px;text-align:center;">
+      <div style="font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:2px;margin-bottom:14px;">Technical metadata</div>
+      <table width="100%" cellpadding="0" cellspacing="0">
+        <tr>
+          <td style="padding:8px;border-right:1px solid #263244;">
+            <div style="font-size:10px;color:#64748b;text-transform:uppercase;">Pipeline</div>
+            <div style="font-size:15px;color:#22c55e;font-weight:bold;">Firecrawl → n8n → Claude → Gmail</div>
+          </td>
+          <td style="padding:8px;border-right:1px solid #263244;">
+            <div style="font-size:10px;color:#64748b;text-transform:uppercase;">Input tokens</div>
+            <div style="font-size:18px;color:#60a5fa;font-weight:bold;">${esc(usage.input_tokens || 0)}</div>
+          </td>
+          <td style="padding:8px;">
+            <div style="font-size:10px;color:#64748b;text-transform:uppercase;">Output tokens</div>
+            <div style="font-size:18px;color:#a78bfa;font-weight:bold;">${esc(usage.output_tokens || 0)}</div>
+          </td>
+        </tr>
+      </table>
+      <div style="margin-top:16px;font-size:12px;color:#64748b;">
+        Generated ${esc(today)} · Rodgers AI portfolio automation
+      </div>
+    </div>
+
+  </div>
+</body>
+</html>
+`;
+
+return [
+  {
+    json: {
+      ...source,
+      brief_html: html,
+      email_subject: `AI Radar Brief — ${signalCount} Signals Found`,
+    },
+  },
+];
